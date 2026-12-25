@@ -29,11 +29,12 @@ import { cn, page, surface, text } from "../styles/tokens";
 export const NotificationsPage = () => {
   const { user, initializing } = useAuth();
 
-  const { data: profile } = useQuery({
+  const profileQuery = useQuery({
     queryKey: profileQueryKey(user?.id),
     queryFn: () => getProfileById(user!.id),
     enabled: Boolean(user),
   });
+  const { data: profile } = profileQuery;
   const { data: notifications, isError, error } = useNotifications();
   const { data: unreadCount } = useUnreadNotificationCount();
   const { markRead, markAllRead, isMarkingAllRead } =
@@ -60,6 +61,21 @@ export const NotificationsPage = () => {
             ? error.message
             : "Could not load your notifications."
         }
+      />
+    );
+  } else if (!profile && (profileQuery.isError || profile === null)) {
+    content = (
+      <Banner
+        message={
+          profileQuery.isError
+            ? "Could not load your profile."
+            : "We couldn't find a profile for this account."
+        }
+        action={{
+          label: "Try again",
+          onClick: () => void profileQuery.refetch(),
+          disabled: profileQuery.isFetching,
+        }}
       />
     );
   } else if (!notifications || !profile) {

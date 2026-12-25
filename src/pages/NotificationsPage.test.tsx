@@ -2,17 +2,18 @@
  * src/pages/NotificationsPage.test.tsx
  *
  * The page redirects signed-out visitors, so it has to wait on
- * `initializing` — the same bug SettingsPage once had. Also covers the three
- * things the page can show: rows, the empty state, and the unread controls.
+ * `initializing` — the same bug SettingsPage once had. Also covers rows,
+ * the empty state, unread controls, and profile query failures.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { renderWithProviders, testUser } from "../test/renderWithProviders";
 import { makeNotification } from "../test/factories";
 import {
   fetchNotifications,
   fetchUnreadNotificationCount,
 } from "../services/supabase/notifications";
+import { getProfileById } from "../services/supabase/profiles";
 import { NotificationsPage } from "./NotificationsPage";
 
 vi.mock("../supabase-client", () => ({ default: {} }));
@@ -46,6 +47,7 @@ const renderAt = (auth: Parameters<typeof renderWithProviders>[1]) =>
 const signedIn = { auth: { user: testUser(), initializing: false } };
 
 beforeEach(() => {
+  vi.mocked(getProfileById).mockClear();
   vi.mocked(fetchNotifications).mockResolvedValue([]);
   vi.mocked(fetchUnreadNotificationCount).mockResolvedValue(0);
 });
@@ -70,6 +72,27 @@ describe("NotificationsPage auth guard", () => {
 });
 
 describe("NotificationsPage content", () => {
+  it.each([
+    ["rejects", new Error("Request failed"), "Could not load your profile."],
+    ["returns no row", null, "We couldn't find a profile for this account."],
+  ])("offers a retry when the profile query %s", async (_, error, message) => {
+    const fetchProfile = vi.mocked(getProfileById);
+    if (error) fetchProfile.mockRejectedValueOnce(error);
+    else fetchProfile.mockResolvedValueOnce(null);
+
+    const { container } = renderAt(signedIn);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(container.querySelector(".animate-pulse")).not.toBeInTheDocument();
+    expect(fetchProfile).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByText("No notifications yet")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(fetchProfile).toHaveBeenCalledTimes(2);
+  });
+
   it("shows the empty state, with nothing to mark read", async () => {
     renderAt(signedIn);
 
