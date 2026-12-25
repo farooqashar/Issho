@@ -63,6 +63,9 @@ export const ListStatusButton = ({
   const { user } = useAuth();
   const copy = listEntryCopy(target.kind, media);
   const [showSeasonsPrompt, setShowSeasonsPrompt] = useState(false);
+  const [pickerOpener, setPickerOpener] = useState<HTMLButtonElement | null>(
+    null
+  );
 
   const {
     entry: listEntry,
@@ -109,6 +112,13 @@ export const ListStatusButton = ({
   // actual cursor up to Tailwind's generated rule order, not the order
   // written here.
   const buttonBase = LIST_STATUS_BUTTON_BASE_CLASSNAME;
+
+  const toggleStatusPicker: React.MouseEventHandler<HTMLButtonElement> = (
+    event
+  ) => {
+    if (!showStatusPicker) setPickerOpener(event.currentTarget);
+    setShowStatusPicker(!showStatusPicker);
+  };
   // #endregion Component Logic
 
   // #region Render
@@ -135,7 +145,7 @@ export const ListStatusButton = ({
       {listEntry ? (
         <button
           type="button"
-          onClick={() => setShowStatusPicker(!showStatusPicker)}
+          onClick={toggleStatusPicker}
           className={`${buttonBase} cursor-pointer ${STATUS_COLORS[listEntry.status]}`}
         >
           {copy.statusPrefix}
@@ -145,7 +155,7 @@ export const ListStatusButton = ({
       ) : (
         <button
           type="button"
-          onClick={() => setShowStatusPicker(!showStatusPicker)}
+          onClick={toggleStatusPicker}
           className={`${buttonBase} cursor-pointer ${copy.addButtonClassName}`}
         >
           + {copy.addButtonLabel}
@@ -179,6 +189,7 @@ export const ListStatusButton = ({
         <SeasonsCompletedPrompt
           franchiseKey={target.franchise_key}
           franchiseTitle={franchiseTitle ?? "this series"}
+          opener={pickerOpener}
           onClose={() => setShowSeasonsPrompt(false)}
         />
       )}

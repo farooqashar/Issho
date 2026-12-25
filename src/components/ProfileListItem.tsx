@@ -41,6 +41,7 @@ export const ProfileListItem = ({
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<FranchiseListEntry | null>(null);
   const [showEditModal, setShowEditModal] = useState(false);
+  const [editOpener, setEditOpener] = useState<HTMLButtonElement | null>(null);
 
   const copy = listEntryCopy(
     card.isFranchise ? "franchise" : "anime",
@@ -67,7 +68,8 @@ export const ProfileListItem = ({
     },
   });
 
-  const handleEdit = () => {
+  const handleEdit: React.MouseEventHandler<HTMLButtonElement> = (event) => {
+    setEditOpener(event.currentTarget);
     if (card.isFranchise && !card.franchiseEntry) {
       createSeriesEntry.mutate();
       return;
@@ -146,6 +148,7 @@ export const ProfileListItem = ({
         <EditListEntryModal
           entry={entryToEdit}
           title={card.title}
+          opener={editOpener}
           onClose={() => {
             setShowEditModal(false);
             setEditing(null);

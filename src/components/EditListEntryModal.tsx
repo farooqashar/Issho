@@ -31,6 +31,7 @@ interface EditListEntryModalProps {
   /** Display title — the anime's name, or the franchise's display title. */
   title: string;
   onClose: () => void;
+  opener: HTMLElement | null;
 }
 // #endregion Types
 
@@ -39,6 +40,7 @@ export const EditListEntryModal = ({
   entry,
   title,
   onClose,
+  opener,
 }: EditListEntryModalProps) => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -79,6 +81,7 @@ export const EditListEntryModal = ({
         );
       }}
       onClose={onClose}
+      opener={opener}
       // Only a series can offer to sweep its seasons.
       PostSaveStep={
         entry.kind === "franchise" ? SeasonsCompletedPrompt : undefined

@@ -7,9 +7,11 @@
  * only mounts this when the transition actually happened, so it has nothing
  * to do but render.
  */
+import { useId } from "react";
 import { PartyPopper } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../hooks/useAuth";
+import { useRestoreFocus } from "../hooks/useRestoreFocus";
 import { markFranchiseSeasonsCompleted } from "../services/supabase/userFranchiseList";
 import { userListQueryKey } from "../services/supabase/userLists";
 import { ModalShell } from "./ModalShell";
@@ -19,6 +21,8 @@ interface SeasonsCompletedPromptProps {
   onClose: () => void;
   franchiseKey: number;
   franchiseTitle: string;
+  opener?: HTMLElement | null;
+  restoreFocusOnClose?: boolean;
 }
 // #endregion Types
 
@@ -27,9 +31,13 @@ export const SeasonsCompletedPrompt = ({
   onClose,
   franchiseKey,
   franchiseTitle,
+  opener = null,
+  restoreFocusOnClose = true,
 }: SeasonsCompletedPromptProps) => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const headingId = useId();
+  useRestoreFocus(restoreFocusOnClose ? opener : null);
 
   const markSeasonsMutation = useMutation({
     mutationFn: () => markFranchiseSeasonsCompleted(franchiseKey, user!.id),
@@ -44,6 +52,7 @@ export const SeasonsCompletedPrompt = ({
   // #region Render
   return (
     <ModalShell
+      labelledBy={headingId}
       onClose={onClose}
       // Same guard as the Yes button: a backdrop click mid-sweep would drop
       // the user out with the update still in flight.
@@ -53,7 +62,10 @@ export const SeasonsCompletedPrompt = ({
       <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-rose-400">
         Series completed
       </p>
-      <h2 className="mt-1.5 flex items-center gap-2 text-2xl font-semibold text-white">
+      <h2
+        id={headingId}
+        className="mt-1.5 flex items-center gap-2 text-2xl font-semibold text-white"
+      >
         <PartyPopper aria-hidden className="size-6 text-rose-400" />
         Nice one
       </h2>

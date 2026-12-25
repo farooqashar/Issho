@@ -10,11 +10,12 @@
  * Saving here never posts to the feed — that's the composer's job — so the
  * form says so rather than leaving the user guessing.
  */
-import { useState, useEffect } from "react";
+import { useState, useEffect, useId } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Send, Trash2, X } from "lucide-react";
 import { ModalShell } from "./ModalShell";
 import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
+import { useRestoreFocus } from "../hooks/useRestoreFocus";
 import { StatusOptionList } from "./StatusOptionList";
 import { RatingStep } from "./RatingStep";
 import { REVIEW_MAX } from "../constants/listEntry";
@@ -48,6 +49,7 @@ export interface EntryEditModalProps<TPostSaveProps extends object = object> {
   /** Called after a successful save or remove. */
   onInvalidate: () => void;
   onClose: () => void;
+  opener: HTMLElement | null;
   /**
    * Rendered instead of auto-closing when the update just transitioned
    * status to "completed". A real component (not a plain callback) so it
@@ -80,6 +82,7 @@ export const EntryEditModal = <TPostSaveProps extends object = object>({
   onRemove,
   onInvalidate,
   onClose,
+  opener,
   PostSaveStep,
   postSaveStepProps,
 }: EntryEditModalProps<TPostSaveProps>) => {
@@ -87,6 +90,8 @@ export const EntryEditModal = <TPostSaveProps extends object = object>({
   const [score, setScore] = useState<number | null>(initialScore);
   const [review, setReview] = useState<string>(initialReview || "");
   const [showPostSave, setShowPostSave] = useState(false);
+  const headingId = useId();
+  useRestoreFocus(opener);
 
   // Kept apart from the key listener so that re-subscribing the latter can't
   // toggle overflow off and on and jump the page's scroll position.
@@ -155,6 +160,7 @@ export const EntryEditModal = <TPostSaveProps extends object = object>({
 
   return (
     <ModalShell
+      labelledBy={headingId}
       onClose={onClose}
       dismissible={!isBusy}
       // scrollbar-slim opts back in to a visible scrollbar against the global
@@ -169,7 +175,10 @@ export const EntryEditModal = <TPostSaveProps extends object = object>({
             <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-rose-400">
               {eyebrow}
             </p>
-            <h2 className="mt-1.5 text-2xl font-semibold leading-tight text-white">
+            <h2
+              id={headingId}
+              className="mt-1.5 text-2xl font-semibold leading-tight text-white"
+            >
               {title}
             </h2>
             <p className="mt-1.5 text-sm text-zinc-500">{subtitle}</p>

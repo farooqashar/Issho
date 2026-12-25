@@ -200,7 +200,9 @@ export const CreateEntry = () => {
   const [review, setReview] = useState("");
 
   // Shown after publishing a whole-series entry that just turned it completed.
-  const [showSeasonsPrompt, setShowSeasonsPrompt] = useState(false);
+  const [publishOpener, setPublishOpener] = useState<HTMLButtonElement | null>(
+    null
+  );
 
   const [search, setSearch] = useState("");
   // null = search the whole catalogue; a status = search within that list
@@ -356,7 +358,7 @@ export const CreateEntry = () => {
         queryClient.invalidateQueries({ queryKey })
       );
     },
-    onSuccess: (result) => {
+    onSuccess: (result, opener: HTMLButtonElement) => {
       queryClient.invalidateQueries({ queryKey: ["entries"] });
       queryClient.invalidateQueries({ queryKey: ["animeEntries"] });
       queryClient.invalidateQueries({ queryKey: ["franchiseEntries"] });
@@ -364,7 +366,7 @@ export const CreateEntry = () => {
       // Ask about sweeping the seasons before leaving — navigating first would
       // unmount the prompt, and the transition is only offered once.
       if (result?.seriesJustCompleted) {
-        setShowSeasonsPrompt(true);
+        setPublishOpener(opener);
         return;
       }
       navigate("/");
@@ -541,7 +543,7 @@ export const CreateEntry = () => {
         <div>
           <button
             type="button"
-            onClick={() => mutate()}
+            onClick={(event) => mutate(event.currentTarget)}
             disabled={!user || !canPublish || isPending}
             title={!user ? "Sign in to publish" : undefined}
             className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-rose-500 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-rose-600 disabled:cursor-not-allowed disabled:opacity-40"
@@ -597,12 +599,14 @@ export const CreateEntry = () => {
       {/* Offered when this publish is what turned the series completed. The
           entry is already published either way — answering just decides
           whether the seasons follow, and we head home afterwards. */}
-      {showSeasonsPrompt && selectedAnime?.franchise_key != null && (
+      {publishOpener && selectedAnime?.franchise_key != null && (
         <SeasonsCompletedPrompt
           franchiseKey={selectedAnime.franchise_key}
           franchiseTitle={displayTitle ?? selectedAnime.name}
+          opener={publishOpener}
+          restoreFocusOnClose={false}
           onClose={() => {
-            setShowSeasonsPrompt(false);
+            setPublishOpener(null);
             navigate("/");
           }}
         />

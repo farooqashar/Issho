@@ -32,7 +32,7 @@ export interface ProfileListCardProps {
   reviewText: string | null;
   noReviewText: string;
   updatedAt?: string | null;
-  onEdit?: () => void;
+  onEdit?: React.MouseEventHandler<HTMLButtonElement>;
 }
 // #endregion Types
 
